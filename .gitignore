@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.log
+*.bak
+osean_neo4j/web_portal/.count_cache/
+SEA-CDM AACT vaccine remapped/
+osean_kg/ckpts/
+osean_kg/ontologies/

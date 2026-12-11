@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% if is_phases %}CT-SEA-PHASES · Isolation / SEA-CDM{% else %}VaxCT-SEA · Vaccine Trial Portal{% endif %}</title>
+  <link rel="stylesheet" href="/static/css/portal.css?v=21" />
+</head>
+<body data-portal-mode="{{ portal_mode }}" data-view="search">
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">{% if is_phases %}P{% else %}V{% endif %}</div>
+        <div>
+          <h1>{% if is_phases %}CT-SEA-PHASES{% else %}VaxCT-SEA{% endif %}</h1>
+          <p class="tagline">{% if is_phases %}PHASES solitude clinical trials · SEA-CDM{% else %}Vaccine clinical trials · SEA-CDM{% endif %}</p>
+        </div>
+      </div>
+      <form class="searchbar" id="searchForm" onsubmit="return false;">
+        <label for="nctPaste">Search</label>
+        <select id="searchMode" aria-label="Search mode">
+          <option value="nct">NCT ID</option>
+          <option value="keyword">Keyword</option>
+        </select>
+        <label for="nctPaste">for</label>
+        <input id="nctPaste" type="text" placeholder="NCT00000105" autocomplete="off" />
+        <button class="go" id="btnLoad" type="button">GO</button>
+        <button class="ghost" id="btnHome" type="button">Search form</button>
+      </form>
+    </header>
+
+    <section class="browse-view" id="viewSearch">
+      <div class="browse-card">
+        <h2>{% if is_phases %}Search isolation clinical trials{% else %}Search vaccine clinical trials{% endif %}</h2>
+        <p class="lead">
+          {% if is_phases %}
+          Choose filters first, then open a matching NCT to inspect SEA-CDM tables, similar trials, AE evidence, and design recommendation.
+          {% else %}
+          Search by condition, vaccine, or VO grounding, then open a matching NCT to inspect SEA-CDM tables, related trials, AE evidence, and design recommendation.
+          {% endif %}
+        </p>
+        <form class="filter-form" id="filterForm" onsubmit="return false;">
+          <div class="filter-h">{% if is_phases %}PHASES search filters{% else %}VaxCT-SEA search filters{% endif %}</div>
+          <label>Keyword
+            <input id="fKeyword" type="text" placeholder="{% if is_phases %}e.g. loneliness, NCT00914953{% else %}e.g. influenza, Gardasil, NCT00000767, VO_0000534{% endif %}" />
+          </label>
+          <label>Condition
+            <input id="fCondition" type="text" placeholder="{% if is_phases %}e.g. Loneliness, Social Isolation{% else %}e.g. Influenza, Malaria, HIV Infection{% endif %}" />
+          </label>
+          {% if not is_phases %}
+          <label>Vaccine name
+            <input id="fVaccine" type="text" placeholder="e.g. Gardasil, Shingrix, Prevnar" />
+          </label>
+          <label>VO ID
+            <input id="fVo" type="text" placeholder="e.g. VO_0000534" />
+          </label>
+          {% endif %}
+          <label>Study phase
+            <select id="fPhase"><option value="">Any phase</option></select>
+          </label>
+          <label>Study type
+            <select id="fType"><option value="">Any type</option></select>
+          </label>
+          <label>Enrollment count
+            <select id="fEnroll"></select>
+          </label>
+          <label>Study status
+            <select id="fStatus"><option value="">All statuses</option></select>
+          </label>
+          {% if is_phases %}
+          <label>Cohort
+            <select id="fCohort">
+              <option value="all">All isolation</option>
+              <option value="drug">Drug / biologic</option>
+              <option value="ae">Has AE rows</option>
+              <option value="consent">Has ICF doc</option>
+            </select>
+          </label>
+          {% else %}
+          <label>Has VO
+            <select id="fHasVo">
+              <option value="all">All trials</option>
+              <option value="with_vo">Yes · has VO</option>
+              <option value="without_vo">No · no VO</option>
+            </select>
+          </label>
+          {% endif %}
+          <div class="filter-actions">
+            <button class="go" id="btnSearch" type="button">Search</button>
+            <button class="btn-ghost" id="btnClearSearch" type="button">Clear</button>
+          </div>
+        </form>
+        <p class="hint" id="searchHint">Loading filter options…</p>
+      </div>
+    </section>
+
+    <section class="browse-view hidden" id="viewResults">
+      <div class="browse-card">
+        <div class="results-head">
+          <button class="btn-ghost" id="btnBackSearch" type="button">Back to search form</button>
+          <h2>Search results</h2>
+        </div>
+        <p class="lead" id="resultsSummary">No search yet.</p>
+        <div id="resultsBody" class="results-list"></div>
+        <div class="pager" id="resultsPager"></div>
+      </div>
+    </section>
+
+    <div class="app hidden" id="viewStudy">
+      <aside class="sidebar">
+        <div class="side-block">
+          <div class="side-h">Study browser</div>
+          <button class="btn-ghost side-back" id="btnBackResults" type="button">Back to search results</button>
+          <div id="searchScope" class="search-scope hidden"></div>
+          <label class="field" id="voFilterLabel">{% if is_phases %}Cohort{% else %}Has VO?{% endif %}</label>
+          <div class="radio-row" id="voFilter">
+            {% if is_phases %}
+            <label><input type="radio" name="vo" value="all" checked /> All isolation</label>
+            <label><input type="radio" name="vo" value="drug" /> Drug / biologic</label>
+            <label><input type="radio" name="vo" value="ae" /> Has AE rows</label>
+            <label><input type="radio" name="vo" value="consent" /> Has ICF doc</label>
+            {% else %}
+            <label><input type="radio" name="vo" value="with_vo" checked /> Yes · has VO</label>
+            <label><input type="radio" name="vo" value="without_vo" /> No · no VO</label>
+            <label><input type="radio" name="vo" value="all" /> All trials</label>
+            {% endif %}
+          </div>
+          <p class="hint" id="phasesOverview"></p>
+          <label class="field" for="nctSelect">NCT catalog</label>
+          <select id="nctSelect"></select>
+          <button class="btn-primary" id="btnOpenSelect" type="button">Open selected study</button>
+          <p class="hint" id="catalogHint">Loading catalog…</p>
+        </div>
+
+        <div class="side-block">
+          <div class="side-h">Workspace</div>
+          <ul class="nav-list">
+            <li><a href="#" data-jump="flow" class="active">Data flow</a></li>
+            <li><a href="#" data-jump="query">Query related trials</a></li>
+            <li><a href="#" data-jump="ae">Adverse events</a></li>
+            <li><a href="#" data-jump="design">Design recommendation</a></li>
+          </ul>
+        </div>
+
+        <div class="side-block">
+          <div class="side-h">About</div>
+          <p class="hint">
+            {% if is_phases %}
+            AACT Social Isolation cohort mapped to SEA-CDM for the PHASES project.
+            Click a schema box to inspect Intervention → Subject → Sample → Assay / Result.
+            {% else %}
+            AACT vaccine trials mapped to SEA-CDM v1.4, grounded with VO / OAE.
+            Click a schema box to inspect the mapped table for the current NCT.
+            {% endif %}
+          </p>
+        </div>
+      </aside>
+
+      <main class="main">
+        <button class="back-link" id="btnBackStudy" type="button">← Back to search results</button>
+        <div class="titlebar" id="titlebar">{% if is_phases %}Select a Social Isolation clinical trial{% else %}Select a vaccine clinical trial{% endif %}</div>
+        <div class="meta" id="meta"></div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="flow" type="button">Data flow</button>
+          <button class="tab" data-tab="query" type="button">Query</button>
+          <button class="tab" data-tab="ae" type="button">AE</button>
+          <button class="tab" data-tab="design" type="button">Design</button>
+        </div>
+
+        <section class="panel tab-panel" id="panel-flow">
+          <div class="panel-h">SEA-CDM data flow · click a box (or button) to open the table</div>
+          <div class="flow-stage">
+            <div class="figure-col">
+              <div class="figure-wrap">
+                <img id="seaFigure" alt="SEA-CDM schema for selected NCT" />
+              </div>
+              <p class="figure-caption">
+                Official SEA-CDM layout (Study–Experiment–Assay). Solid arrows = relations;
+                bottom tray = Ontology / Documentation / Material / Provider / Site.
+                Hover shows a hand cursor — click any colored box to open its table.
+              </p>
+            </div>
+            <aside class="table-picker" aria-label="SEA-CDM tables">
+              <div class="picker-h">Tables</div>
+              <div class="btn-col" id="tableButtons"></div>
+            </aside>
+          </div>
+          <div class="panel-h" id="tableTitle">study</div>
+          <div class="table-wrap" id="tableWrap">
+            <div class="loading">Choose an NCT to load tables.</div>
+          </div>
+        </section>
+
+        <section class="panel tab-panel hidden" id="panel-query">
+          <div class="panel-h">{% if is_phases %}Query · similar isolation trials (feature similarity){% else %}Query · related trials by Material VO{% endif %}</div>
+          <div class="toolbar">
+            {% if is_phases %}
+            <label><input type="radio" name="qmode" value="exact" checked /> Strict similarity</label>
+            <label><input type="radio" name="qmode" value="ontology" /> Expanded similarity</label>
+            {% else %}
+            <label><input type="radio" name="qmode" value="exact" checked /> Without ontology (exact)</label>
+            <label><input type="radio" name="qmode" value="ontology" /> With ontology (expand)</label>
+            {% endif %}
+          </div>
+          <div id="queryMetrics" class="metrics"></div>
+          <div id="queryBody" class="loading">{% if is_phases %}Open an isolation study to find similar trials.{% else %}Open a study with VO grounding.{% endif %}</div>
+        </section>
+
+        <section class="panel tab-panel hidden" id="panel-ae">
+          <div class="panel-h">{% if is_phases %}Adverse events · reported + cohort frequency prior{% else %}Adverse events · reported + predicted{% endif %}</div>
+          <div id="aeBody" class="loading">Open a study to load AE evidence and predictions.</div>
+        </section>
+
+        <section class="panel tab-panel hidden" id="panel-design">
+          <div class="panel-h">{% if is_phases %}Design recommendation · isolation cohort kNN{% else %}Design recommendation{% endif %}</div>
+          <p class="hint">Pick the conditions you want, then Recommend design. Opening a study only fills these fields; you can change them.</p>
+          <div class="design-form" id="designForm">
+            <label>Condition / disease
+              <select id="designDisease"></select>
+            </label>
+            <label>Phase
+              <select id="designPhase"></select>
+            </label>
+            <label>Purpose
+              <select id="designPurpose"></select>
+            </label>
+            {% if is_phases %}
+            <label>Intervention type
+              <select id="designIvType"></select>
+            </label>
+            {% else %}
+            <label>Vaccine / Material
+              <select id="designVo"></select>
+            </label>
+            <label>Platform
+              <select id="designPlatform"></select>
+            </label>
+            {% endif %}
+            <div class="design-actions">
+              <button class="go" id="btnDesign" type="button">Recommend design</button>
+              <button class="btn-ghost" id="btnFillDesign" type="button">Fill from current study</button>
+            </div>
+          </div>
+          <div id="designBody" class="loading">Choose conditions, then click Recommend design.</div>
+        </section>
+
+        <div class="footer">
+          <div class="cloud">Powered by SEA-CDM &amp; OBO ontologies (e.g., VO, OAE)</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/js/portal.js?v=25"></script>
+</body>
+</html>
